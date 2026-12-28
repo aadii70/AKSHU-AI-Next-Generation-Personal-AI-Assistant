@@ -1,0 +1,25 @@
+# Secrets and local data (never commit)
+backend/.env
+backend/akshu.db
+backend/akshu.db-journal
+backend/akshu.db-wal
+backend/akshu.db-shm
+
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Node / build output
+frontend/node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+
+# Chat attachments and tool folders
+.cloud-attachments/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

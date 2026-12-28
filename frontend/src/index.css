@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-navy-950 text-slate-100 font-sans antialiased;
+    background-image:
+      radial-gradient(900px 500px at 10% -10%, rgba(168, 85, 247, 0.16), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(34, 211, 238, 0.12), transparent 55%),
+      radial-gradient(800px 600px at 50% 110%, rgba(59, 130, 246, 0.14), transparent 60%);
+    background-attachment: fixed;
+  }
+  ::selection { background: rgba(168, 85, 247, 0.45); }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+}
+
+@layer components {
+  .glass {
+    @apply rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl shadow-[0_8px_40px_rgba(0,0,0,0.35)];
+  }
+  .glass-strong {
+    @apply rounded-2xl border border-white/15 bg-navy-800/70 backdrop-blur-2xl shadow-[0_10px_50px_rgba(0,0,0,0.5)];
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-glow-cyan/50;
+  }
+  .btn-primary {
+    @apply btn text-white bg-gradient-to-r from-glow-purple via-indigo-500 to-glow-blue hover:brightness-110 shadow-[0_0_24px_rgba(168,85,247,0.45)];
+  }
+  .btn-ghost {
+    @apply btn border border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/10;
+  }
+  .btn-danger {
+    @apply btn border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20;
+  }
+  .input {
+    @apply w-full rounded-xl border border-white/10 bg-navy-900/70 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-glow-cyan/60 focus:ring-2 focus:ring-glow-cyan/20;
+  }
+  .label { @apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400; }
+  .card-title { @apply flex items-center gap-2 text-base font-semibold text-white; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-xs text-slate-300; }
+  .nav-link {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 transition-all duration-200 hover:bg-white/[0.06] hover:text-white;
+  }
+  .nav-link-active {
+    @apply text-white bg-gradient-to-r from-glow-purple/25 via-glow-blue/15 to-transparent border border-white/10 shadow-[inset_0_0_24px_rgba(168,85,247,0.18)];
+  }
+}
+
+/* Markdown output */
+.md { @apply text-sm leading-relaxed text-slate-200 space-y-2; }
+.md h1 { @apply text-lg font-bold text-white mt-3; }
+.md h2 { @apply text-base font-semibold text-white mt-3; }
+.md h3 { @apply text-sm font-semibold text-white mt-2; }
+.md p { @apply whitespace-pre-wrap; }
+.md ul { @apply list-disc pl-5 space-y-1; }
+.md ol { @apply list-decimal pl-5 space-y-1; }
+.md a { @apply text-glow-cyan underline underline-offset-2; }
+.md strong { @apply text-white font-semibold; }
+.md code { @apply rounded bg-black/40 px-1.5 py-0.5 text-[0.85em] text-glow-cyan font-mono; }
+.md pre { @apply overflow-x-auto rounded-xl border border-white/10 bg-black/60 p-4; }
+.md pre code { @apply bg-transparent p-0 text-slate-200; }
+.md table { @apply w-full text-left text-xs border-collapse; }
+.md th, .md td { @apply border border-white/10 px-2 py-1.5; }
+.md blockquote { @apply border-l-2 border-glow-purple/60 pl-3 text-slate-400; }
