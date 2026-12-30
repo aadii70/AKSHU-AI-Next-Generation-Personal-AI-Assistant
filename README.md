@@ -135,7 +135,6 @@ Production build: `npm run build` (output in `frontend/dist`).
 | Internet Search | Web search, AI research with cited sources, summarize a URL, compare options | Search: no key. AI modes: LLM key |
 | File Intelligence | Upload PDF/DOCX/PPTX/TXT/CSV/XLSX/MD, auto-summary, ask questions about a file, delete | LLM key for summary/Q&A; delete needs permission + confirm |
 | Task Automation | Tasks (status, priority, due date), reminders, AI daily plan | LLM key for daily plan |
-| Calendar Assistant | Month calendar, add/delete events, upcoming list | — |
 | Email Assistant | AI writes drafts, you edit, then send | LLM key for drafts; SMTP + permission + confirm to send |
 | AI Agents | 10 agents: Personal Assistant, Research, Coding, Developer, Browser, Data Analyst, Personal Secretary, File Manager, Security, Task Automation | LLM key; Browser agent needs browser permission |
 | Mission Control | Give one goal; AKSHU plans steps, runs real tools, pauses sensitive steps for your approval, verifies the result, shows system stats and agent activity | LLM key; terminal steps need your approval in the page; open app/URL need the matching permission |

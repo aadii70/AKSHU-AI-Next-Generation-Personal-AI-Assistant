@@ -1,7 +1,7 @@
 import asyncio
 import json
 import smtplib
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from email.message import EmailMessage
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,7 +13,7 @@ from .. import llm
 from ..config import get_settings
 from ..db import get_db
 from ..deps import get_current_user
-from ..models import CalendarEvent, EmailDraft, Reminder, Task, User
+from ..models import EmailDraft, Reminder, Task, User
 from ..persona import detect_language, language_instruction
 from ..services import log_activity
 
@@ -134,82 +134,19 @@ async def delete_reminder(reminder_id: int, user: User = Depends(get_current_use
     return {"ok": True}
 
 
-# ---------- Calendar ----------
-class EventIn(BaseModel):
-    title: str = Field(min_length=1, max_length=200)
-    description: str = Field(default="", max_length=2000)
-    location: str = Field(default="", max_length=200)
-    start_at: datetime
-    end_at: datetime | None = None
-
-
-class EventUpdate(BaseModel):
-    title: str | None = Field(default=None, min_length=1, max_length=200)
-    description: str | None = Field(default=None, max_length=2000)
-    location: str | None = Field(default=None, max_length=200)
-    start_at: datetime | None = None
-    end_at: datetime | None = None
-
-
-def _ev_out(e: CalendarEvent) -> dict:
-    return {"id": e.id, "title": e.title, "description": e.description, "location": e.location, "start_at": e.start_at, "end_at": e.end_at}
-
-
-@router.get("/events")
-async def list_events(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    rows = (await db.execute(select(CalendarEvent).where(CalendarEvent.user_id == user.id).order_by(CalendarEvent.start_at))).scalars().all()
-    return [_ev_out(e) for e in rows]
-
-
-@router.post("/events")
-async def create_event(body: EventIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    e = CalendarEvent(user_id=user.id, **body.model_dump())
-    db.add(e)
-    await db.commit()
-    await db.refresh(e)
-    await log_activity(db, user.id, "calendar", "Event created", e.title)
-    return _ev_out(e)
-
-
-@router.put("/events/{event_id}")
-async def update_event(event_id: int, body: EventUpdate, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    e = await db.get(CalendarEvent, event_id)
-    if not e or e.user_id != user.id:
-        raise HTTPException(status_code=404, detail="Event not found")
-    for k, v in body.model_dump(exclude_unset=True).items():
-        setattr(e, k, v)
-    await db.commit()
-    await db.refresh(e)
-    return _ev_out(e)
-
-
-@router.delete("/events/{event_id}")
-async def delete_event(event_id: int, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    e = await db.get(CalendarEvent, event_id)
-    if not e or e.user_id != user.id:
-        raise HTTPException(status_code=404, detail="Event not found")
-    await db.delete(e)
-    await db.commit()
-    return {"ok": True}
-
-
 # ---------- Daily summary ----------
 @router.get("/summary")
 async def daily_summary(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    now = datetime.now(timezone.utc)
     tasks = (await db.execute(select(Task).where(Task.user_id == user.id, Task.status != "done"))).scalars().all()
     rems = (await db.execute(select(Reminder).where(Reminder.user_id == user.id, Reminder.done == False))).scalars().all()  # noqa: E712
-    events = (await db.execute(select(CalendarEvent).where(CalendarEvent.user_id == user.id))).scalars().all()
-    upcoming_events = [e for e in events if _as_utc(e.start_at) >= now - timedelta(hours=1)][:8]
     data = {
         "open_tasks": [{"title": t.title, "priority": t.priority, "due_at": t.due_at} for t in tasks[:15]],
         "pending_reminders": [{"title": r.title, "remind_at": r.remind_at} for r in rems[:15]],
-        "upcoming_events": [{"title": e.title, "start_at": e.start_at, "location": e.location} for e in upcoming_events],
     }
     try:
         answer = await llm.chat([
             {"role": "user", "content": "You are AKSHU AI. " + language_instruction(user.language)
-             + " Write a short, friendly daily plan summary from this data (tasks, reminders, events). Use Markdown with headings and bullets. Suggest the top 3 priorities.\n\n"
+             + " Write a short, friendly daily plan summary from this data (tasks, reminders). Use Markdown with headings and bullets. Suggest the top 3 priorities.\n\n"
              + json.dumps(data, default=str)}
         ])
     except llm.LLMNotConfigured as e:
@@ -217,11 +154,7 @@ async def daily_summary(user: User = Depends(get_current_user), db: AsyncSession
     except llm.LLMError as e:
         raise HTTPException(status_code=502, detail=str(e))
     await log_activity(db, user.id, "productivity", "Daily summary generated")
-    return {"summary": answer, "language": user.language, "counts": {"tasks": len(tasks), "reminders": len(rems), "events": len(upcoming_events)}}
-
-
-def _as_utc(dt: datetime) -> datetime:
-    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+    return {"summary": answer, "language": user.language, "counts": {"tasks": len(tasks), "reminders": len(rems)}}
 
 
 # ---------- Email ----------

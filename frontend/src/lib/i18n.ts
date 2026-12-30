@@ -20,7 +20,6 @@ const D: Dict = {
   search: ['Internet Search', 'इंटरनेट खोज', 'इंटरनेट शोध'],
   files: ['File Intelligence', 'फ़ाइल इंटेलिजेंस', 'फाइल इंटेलिजन्स'],
   tasks: ['Task Automation', 'टास्क ऑटोमेशन', 'टास्क ऑटोमेशन'],
-  calendar: ['Calendar Assistant', 'कैलेंडर असिस्टेंट', 'कॅलेंडर असिस्टंट'],
   email: ['Email Assistant', 'ईमेल असिस्टेंट', 'ईमेल असिस्टंट'],
   agents: ['AI Agents', 'AI एजेंट', 'AI एजंट'],
   missions: ['Mission Control', 'मिशन कंट्रोल', 'मिशन कंट्रोल'],

@@ -9,7 +9,7 @@ from ..config import get_settings
 from ..db import get_db
 from ..deps import get_current_user
 from ..models import (
-    ActivityLog, CalendarEvent, Conversation, EmailDraft, FileRecord, Memory, Message,
+    ActivityLog, Conversation, EmailDraft, FileRecord, Memory, Message,
     Mission, Reminder, Task, User,
 )
 from ..services import log_activity
@@ -92,7 +92,7 @@ async def update_settings(body: SettingsIn, user: User = Depends(get_current_use
 
 @router.delete("/data")
 async def delete_all_data(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    for model in (Message, Conversation, Memory, Mission, Task, Reminder, CalendarEvent, FileRecord, EmailDraft, ActivityLog):
+    for model in (Message, Conversation, Memory, Mission, Task, Reminder, FileRecord, EmailDraft, ActivityLog):
         await db.execute(delete(model).where(model.user_id == user.id))
     await db.commit()
     return {"ok": True}
@@ -100,7 +100,7 @@ async def delete_all_data(user: User = Depends(get_current_user), db: AsyncSessi
 
 @router.delete("/account")
 async def delete_account(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    for model in (Message, Conversation, Memory, Mission, Task, Reminder, CalendarEvent, FileRecord, EmailDraft, ActivityLog):
+    for model in (Message, Conversation, Memory, Mission, Task, Reminder, FileRecord, EmailDraft, ActivityLog):
         await db.execute(delete(model).where(model.user_id == user.id))
     await db.delete(user)
     await db.commit()

@@ -11,7 +11,6 @@ import Computer from './pages/Computer'
 import Search from './pages/Search'
 import Files from './pages/Files'
 import Tasks from './pages/Tasks'
-import Calendar from './pages/Calendar'
 import Email from './pages/Email'
 import Agents from './pages/Agents'
 import Missions from './pages/Missions'
@@ -51,7 +50,6 @@ export default function App() {
         <Route path="/search" element={<Search />} />
         <Route path="/files" element={<Files />} />
         <Route path="/tasks" element={<Tasks />} />
-        <Route path="/calendar" element={<Calendar />} />
         <Route path="/email" element={<Email />} />
         <Route path="/agents" element={<Agents />} />
         <Route path="/missions" element={<Missions />} />

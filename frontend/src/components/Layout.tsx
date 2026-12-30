@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
-  Activity, Bot, Brain, CalendarDays, Code2, Cpu, FileText, Globe, LayoutDashboard,
+  Activity, Bot, Brain, Code2, Cpu, FileText, Globe, LayoutDashboard,
   LogOut, Mail, Menu, MessageSquare, Mic, Rocket, Settings, Sparkles, ListTodo, Eye, X,
 } from 'lucide-react'
 import Avatar from './Avatar'
@@ -18,7 +18,6 @@ const NAV = [
   { to: '/search', key: 'search', icon: Globe },
   { to: '/files', key: 'files', icon: FileText },
   { to: '/tasks', key: 'tasks', icon: ListTodo },
-  { to: '/calendar', key: 'calendar', icon: CalendarDays },
   { to: '/email', key: 'email', icon: Mail },
   { to: '/agents', key: 'agents', icon: Bot },
   { to: '/missions', key: 'missions', icon: Rocket },

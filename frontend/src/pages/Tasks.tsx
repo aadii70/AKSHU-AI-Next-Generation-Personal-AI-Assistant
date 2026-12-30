@@ -190,7 +190,7 @@ export default function Tasks() {
         right={<button onClick={makeSummary} className="btn-primary text-xs" disabled={sumBusy}>{sumBusy ? 'Thinking…' : 'Generate summary'}</button>}
       >
         {sumBusy ? <Spinner label="AKSHU is planning your day…" /> : summary ? <Markdown content={summary} /> : (
-          <p className="text-xs text-slate-500">AKSHU can turn your open tasks, reminders and events into a short plan with top priorities. Needs an AI key on the server.</p>
+          <p className="text-xs text-slate-500">AKSHU can turn your open tasks and reminders into a short plan with top priorities. Needs an AI key on the server.</p>
         )}
       </Card>
     </div>

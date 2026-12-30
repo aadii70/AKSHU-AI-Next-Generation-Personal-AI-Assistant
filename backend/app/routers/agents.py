@@ -79,7 +79,7 @@ AGENTS = {
     },
     "productivity": {
         "name": "Productivity Agent",
-        "description": "Turns goals into tasks, reminders and a schedule.",
+        "description": "Turns goals into tasks and reminders.",
         "prompt": "You are the Productivity Agent. Create an actionable plan with priorities and time blocks. End with a JSON block {\"tasks\":[..],\"reminders\":[..]} listing suggested items (reminders as ISO datetime when possible).",
         "permission": None,
     },

@@ -8,7 +8,7 @@ import { t, type Lang } from '../lib/i18n'
 interface Item { id: number; module: string; action: string; detail: string | null; status: string; created_at: string }
 interface Stats { activities: number; memories: number; open_tasks: number; errors: number }
 
-const MODULES = ['', 'chat', 'voice', 'vision', 'memory', 'files', 'productivity', 'calendar', 'email', 'automation', 'agent', 'search', 'settings', 'auth']
+const MODULES = ['', 'chat', 'voice', 'vision', 'memory', 'files', 'productivity', 'email', 'automation', 'agent', 'search', 'settings', 'auth']
 
 export default function Activity() {
   const { user } = useAuth()

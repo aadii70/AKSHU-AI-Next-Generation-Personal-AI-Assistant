@@ -48,7 +48,7 @@ export default function Settings() {
   }
 
   async function deleteData() {
-    if (!window.confirm('Delete ALL your data (chats, memories, files, tasks, events, emails, activity)? Your account stays.')) return
+    if (!window.confirm('Delete ALL your data (chats, memories, files, tasks, emails, activity)? Your account stays.')) return
     try { await api('/settings/data', { method: 'DELETE' }); alert('All data deleted.') } catch (e) { setError(errorMessage(e)) }
   }
 
@@ -137,7 +137,7 @@ export default function Settings() {
           <button type="button" onClick={deleteData} className="btn-danger text-xs"><Trash2 className="h-3.5 w-3.5" /> Delete all my data</button>
           <button type="button" onClick={deleteAccount} className="btn-danger text-xs"><Trash2 className="h-3.5 w-3.5" /> Delete my account</button>
         </div>
-        <p className="mt-3 text-[11px] text-slate-500">“Delete all my data” removes chats, memories, files, tasks, reminders, events, email drafts and activity history.</p>
+        <p className="mt-3 text-[11px] text-slate-500">“Delete all my data” removes chats, memories, files, tasks, reminders, email drafts and activity history.</p>
       </Card>
     </form>
   )
