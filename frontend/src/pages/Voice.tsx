@@ -16,9 +16,15 @@ export default function Voice() {
   const voiceOutRef = useRef(true)
   const chat = useAkshuChat({
     onDone: (text, l) => {
+      const resumeWake = () => {
+        setState('idle')
+        if (wakeModeRef.current) beginListening(true)
+      }
       if (voiceOutRef.current) {
         setState('speaking')
-        speak(text, l, true).finally(() => setState('idle'))
+        speak(text, l, true).finally(resumeWake)
+      } else {
+        resumeWake()
       }
     },
     onMemorySaved: (c) => setInfo(`Saved to memory: ${c}`),
@@ -31,6 +37,7 @@ export default function Voice() {
   const [voiceOut, setVoiceOut] = useState(true)
   const listenerRef = useRef<Listener | null>(null)
   const wakeRef = useRef(false)
+  const wakeModeRef = useRef(false)
   const wakeWord = (user?.wake_word || 'hey akshu').toLowerCase()
 
   useEffect(() => {
@@ -40,6 +47,7 @@ export default function Voice() {
     }).catch(() => {})
     return () => {
       wakeRef.current = false
+      wakeModeRef.current = false
       listenerRef.current?.stop()
       stopSpeaking()
     }
@@ -71,10 +79,10 @@ export default function Voice() {
             setInfo(`Wake word heard. Please say your request.`)
             return
           }
+          // Keep wake mode ON so it listens again after the reply.
           wakeRef.current = false
           listenerRef.current?.stop()
           listenerRef.current = null
-          setWakeMode(false)
           sendCommand(command)
           return
         }
@@ -108,6 +116,7 @@ export default function Voice() {
   function toggleMic() {
     if (state === 'listening' || wakeRef.current) {
       wakeRef.current = false
+      wakeModeRef.current = false
       setWakeMode(false)
       listenerRef.current?.stop()
       listenerRef.current = null
@@ -122,12 +131,15 @@ export default function Voice() {
   function toggleWake() {
     if (wakeMode) {
       wakeRef.current = false
+      wakeModeRef.current = false
       setWakeMode(false)
       listenerRef.current?.stop()
       listenerRef.current = null
+      stopSpeaking()
       setState('idle')
       return
     }
+    wakeModeRef.current = true
     setWakeMode(true)
     beginListening(true)
   }
@@ -216,6 +228,16 @@ export default function Voice() {
                         <Volume2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
+                    {lastAssistant.actions && lastAssistant.actions.length > 0 && (
+                      <div className="mb-2 space-y-2">
+                        {lastAssistant.actions.map((a, ai) => (
+                          <div key={ai} className={`rounded-xl border px-3 py-2 text-xs ${a.ok ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' : 'border-rose-400/30 bg-rose-400/10 text-rose-200'}`}>
+                            <div>{a.ok ? '✓' : '✕'} {a.message}</div>
+                            {a.image && <img src={a.image} alt="Screen" className="mt-2 w-full rounded-lg border border-white/10" />}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <Markdown content={lastAssistant.content || '…'} />
                   </div>
                 )}
