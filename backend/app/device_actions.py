@@ -15,7 +15,6 @@ import base64
 import io
 import json
 import re
-import subprocess
 import urllib.parse
 import webbrowser
 
@@ -23,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import llm
 from .models import User
-from .routers.automation import ALLOWED_APPS, _os_key, _perms
+from .routers.automation import ALLOWED_APPS, _perms, launch_app
 from .services import log_activity
 
 MAX_ACTIONS = 3
@@ -32,7 +31,7 @@ PLANNER_SYSTEM = """You are the action planner for AKSHU AI, a personal assistan
 Decide if the user's latest message asks the assistant to DO something on this computer right now.
 
 Available actions (JSON):
-- {"action": "open_app", "app": "<name>"}  Allowed names: notepad, calculator, file explorer, paint, browser
+- {"action": "open_app", "app": "<name>"}  Allowed names: notepad, calculator, file explorer, paint, browser, chrome, command prompt, settings, vscode
 - {"action": "open_url", "url": "https://..."}  Open a website in the default browser
 - {"action": "type_text", "text": "..."}  Type text into the window that is active now. Use only when the user asks to type something.
 - {"action": "screenshot"}  Take a picture of the screen and show it in the chat
@@ -46,6 +45,73 @@ Rules:
 """
 
 _VALID = {"open_app", "open_url", "type_text", "screenshot"}
+
+# Keyword fallback so clear requests still work when the planner model returns nothing.
+APP_KEYWORDS = {
+    "vscode": ("vs code", "vscode", "visual studio code", "वीएस कोड"),
+    "command prompt": ("command prompt", "command line", "cmd", "कमांड प्रॉम्प्ट", "कमांड प्रॉमप्ट"),
+    "file explorer": ("file explorer", "explorer", "my files", "फाइल एक्सप्लोरर", "फाइल्स"),
+    "calculator": ("calculator", "calc", "कैलकुलेटर", "कॅल्क्युलेटर"),
+    "notepad": ("notepad", "note pad", "नोटपैड", "नोटपॅड"),
+    "paint": ("paint", "mspaint", "पेंट"),
+    "settings": ("settings", "system settings", "सेटिंग्स", "सेटिंग्ज"),
+    "chrome": ("chrome", "क्रोम"),
+    "browser": ("browser", "ब्राउज़र", "ब्राउझर"),
+}
+
+SITE_MAP = {
+    "youtube": "https://youtube.com",
+    "google": "https://google.com",
+    "gmail": "https://mail.google.com",
+    "whatsapp": "https://web.whatsapp.com",
+    "instagram": "https://instagram.com",
+    "facebook": "https://facebook.com",
+    "github": "https://github.com",
+    "chatgpt": "https://chatgpt.com",
+    "amazon": "https://amazon.in",
+    "flipkart": "https://flipkart.com",
+    "linkedin": "https://linkedin.com",
+    "netflix": "https://netflix.com",
+    "maps": "https://maps.google.com",
+}
+
+OPEN_VERB = re.compile(r"\b(open|launch|start|run|show)\b|खोलो|खोल|उघड|उघडा|चालू|सुरू", re.IGNORECASE)
+SCREENSHOT_WORDS = ("screenshot", "screen shot", "screen-shot", "screeshot", "स्क्रीनशॉट", "स्क्रीन शॉट")
+
+
+def _site_from_text(low: str) -> str:
+    m = re.search(r"\b((?:https?://)?(?:[a-z0-9-]+\.)+(?:com|in|org|net|io|co|dev|ai|app|me|edu|gov)(?:/[^\s]*)?)", low)
+    if m:
+        url = m.group(1)
+        return url if url.startswith("http") else "https://" + url
+    for name, url in SITE_MAP.items():
+        if re.search(rf"\b{re.escape(name)}\b", low):
+            return url
+    return ""
+
+
+def _keyword_plan(text: str) -> list[dict]:
+    """Simple, deterministic plan for clear device requests."""
+    low = (text or "").lower().strip()
+    if not low:
+        return []
+    actions: list[dict] = []
+    if any(w in low for w in SCREENSHOT_WORDS):
+        actions.append({"action": "screenshot"})
+    if OPEN_VERB.search(low):
+        for app, keys in APP_KEYWORDS.items():
+            if any(k in low for k in keys):
+                actions.append({"action": "open_app", "app": app})
+                break
+        else:
+            url = _site_from_text(low)
+            if url:
+                actions.append({"action": "open_url", "url": url})
+    elif not actions:
+        m = re.match(r"^(?:please\s+)?type\s+(.+)$", low, re.DOTALL)
+        if m:
+            actions.append({"action": "type_text", "text": m.group(1).strip()[:2000]})
+    return actions[:MAX_ACTIONS]
 
 
 def _extract_json(raw: str):
@@ -108,10 +174,13 @@ async def plan_actions(text: str) -> list[dict]:
     ]
     try:
         raw = await llm.chat(messages, temperature=0, max_tokens=300)
+        actions = _clean_actions(_extract_json(raw))
     except Exception:
-        # Planning must never break normal chat. No plan means a normal reply.
-        return []
-    return _clean_actions(_extract_json(raw))
+        actions = []
+    # No plan from the model: use the keyword fallback so clear requests still run.
+    if not actions:
+        actions = _keyword_plan(text)
+    return actions
 
 
 async def _run_one(db: AsyncSession, user: User, action: dict) -> dict:
@@ -127,12 +196,8 @@ async def _run_one(db: AsyncSession, user: User, action: dict) -> dict:
         app = action.get("app", "")
         if app not in ALLOWED_APPS:
             return fail(f"App not in the allowed list: {', '.join(ALLOWED_APPS)}.")
-        cmd = ALLOWED_APPS[app][_os_key()]
         try:
-            if _os_key() == "windows":
-                subprocess.Popen(cmd, shell=False)
-            else:
-                subprocess.Popen(cmd.split(), shell=False)
+            launch_app(app)
         except Exception as e:
             await log_activity(db, user.id, "computer", "Open app failed", f"{app}: {e}", "error")
             return fail(f"Could not open {app}: {e}")
@@ -163,7 +228,16 @@ async def _run_one(db: AsyncSession, user: User, action: dict) -> dict:
         text = action.get("text", "")
         try:
             await asyncio.sleep(1.0)
-            await asyncio.to_thread(pyautogui.write, text, 0.01)
+            if text.isascii():
+                await asyncio.to_thread(pyautogui.write, text, 0.01)
+            else:
+                # pyautogui cannot type Hindi/Marathi letters; paste through the clipboard.
+                try:
+                    import pyperclip
+                except Exception:
+                    return fail("Typing Hindi or Marathi text needs pyperclip on the server.")
+                await asyncio.to_thread(pyperclip.copy, text)
+                await asyncio.to_thread(pyautogui.hotkey, "ctrl", "v")
         except Exception as e:
             await log_activity(db, user.id, "computer", "Typing failed", str(e), "error")
             return fail(f"Typing failed: {e}")

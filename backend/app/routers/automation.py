@@ -26,6 +26,10 @@ ALLOWED_APPS = {
     "file explorer": {"windows": "explorer.exe", "darwin": "open .", "linux": "xdg-open ."},
     "paint": {"windows": "mspaint.exe", "darwin": "open -a Preview", "linux": "krita"},
     "browser": {"windows": "msedge.exe", "darwin": "open -a Safari", "linux": "xdg-open"},
+    "chrome": {"windows": "chrome.exe", "darwin": "open -a 'Google Chrome'", "linux": "google-chrome"},
+    "command prompt": {"windows": "cmd.exe", "darwin": "open -a Terminal", "linux": "gnome-terminal"},
+    "settings": {"windows": "ms-settings:", "darwin": "open x-apple.systempreferences:", "linux": "gnome-control-center"},
+    "vscode": {"windows": "code", "darwin": "open -a 'Visual Studio Code'", "linux": "code"},
 }
 
 
@@ -67,6 +71,19 @@ def _os_key() -> str:
     return "linux"
 
 
+def launch_app(app: str) -> None:
+    """Start an allowed app on this computer. Raises on failure."""
+    cmd = ALLOWED_APPS[app][_os_key()]
+    if _os_key() == "windows":
+        if cmd.endswith(":"):
+            os.startfile(cmd)
+        else:
+            # "start" resolves apps through PATH and the Windows App Paths registry.
+            subprocess.Popen(["cmd", "/c", "start", "", cmd], shell=False)
+    else:
+        subprocess.Popen(cmd.split(), shell=False)
+
+
 def _require(perms: dict, key: str, confirm: bool, label: str) -> None:
     # Device actions run directly when the matching permission is on. The local
     # account has computer + browser allowed, so the agent acts without a
@@ -104,12 +121,8 @@ async def open_app(body: OpenAppIn, user: User = Depends(get_current_user), db: 
     app = body.app.strip().lower()
     if app not in ALLOWED_APPS:
         raise HTTPException(status_code=400, detail=f"App not in the allowed list: {', '.join(ALLOWED_APPS)}")
-    cmd = ALLOWED_APPS[app][_os_key()]
     try:
-        if _os_key() == "windows":
-            subprocess.Popen(cmd, shell=False)
-        else:
-            subprocess.Popen(cmd.split(), shell=False)
+        launch_app(app)
     except Exception as e:
         await log_activity(db, user.id, "computer", "Open app failed", f"{app}: {e}", "error")
         raise HTTPException(status_code=500, detail=f"Could not open {app}: {e}")
