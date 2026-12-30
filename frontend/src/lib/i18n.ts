@@ -23,6 +23,7 @@ const D: Dict = {
   calendar: ['Calendar Assistant', 'कैलेंडर असिस्टेंट', 'कॅलेंडर असिस्टंट'],
   email: ['Email Assistant', 'ईमेल असिस्टेंट', 'ईमेल असिस्टंट'],
   agents: ['AI Agents', 'AI एजेंट', 'AI एजंट'],
+  missions: ['Mission Control', 'मिशन कंट्रोल', 'मिशन कंट्रोल'],
   activity: ['Activity History', 'गतिविधि इतिहास', 'क्रियाकलाप इतिहास'],
   settings: ['Settings & Security', 'सेटिंग्स और सुरक्षा', 'सेटिंग्ज आणि सुरक्षा'],
   welcome: ['Welcome back', 'वापसी पर स्वागत है', 'पुन्हा स्वागत आहे'],

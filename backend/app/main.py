@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from . import llm
 from .config import get_settings
 from .db import init_db
-from .routers import activity, agents, auth, automation, chat, files, memories, productivity, search, settings, vision, voice
+from .routers import activity, agents, auth, automation, chat, files, memories, missions, productivity, search, settings, system, vision, voice
 
 app_settings = get_settings()
 
@@ -20,7 +20,9 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="AKSHU AI API", version="1.0.0", lifespan=lifespan)
+APP_VERSION = "2.0.0"
+
+app = FastAPI(title="AKSHU AI API", version=APP_VERSION, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -30,7 +32,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (auth, chat, memories, voice, vision, search, files, productivity, automation, agents, activity, settings):
+for r in (auth, chat, memories, voice, vision, search, files, productivity, automation, agents, missions, system, activity, settings):
     app.include_router(r.router)
 
 
@@ -46,11 +48,14 @@ async def llm_error_handler(request: Request, exc: llm.LLMError):
 
 @app.get("/api/health")
 async def health():
+    providers = llm.providers_status()
     return {
         "status": "ok",
         "app": "AKSHU AI",
+        "version": APP_VERSION,
         "llm_configured": app_settings.llm_ready,
-        "models": {"chat": app_settings.LLM_MODEL, "vision": app_settings.VISION_MODEL},
+        "models": providers["models"],
+        "providers": providers,
     }
 
 

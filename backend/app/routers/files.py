@@ -9,13 +9,14 @@ from .. import llm
 from ..db import get_db
 from ..deps import get_current_user
 from ..models import FileRecord, User
-from ..persona import detect_language, language_instruction
-from ..services import extract_text, log_activity, relevant_chunks
+from ..persona import PERSONA, detect_language, language_instruction
+from ..safety import wrap_untrusted
+from ..services import extract_text, log_activity, relevant_chunks, search_knowledge
 
 router = APIRouter(prefix="/api/files", tags=["files"])
 
 MAX_BYTES = 15 * 1024 * 1024
-ALLOWED_EXT = {"pdf", "docx", "txt", "csv", "xlsx", "xlsm", "md"}
+ALLOWED_EXT = {"pdf", "docx", "pptx", "txt", "csv", "xlsx", "xlsm", "md"}
 
 
 class AskIn(BaseModel):
@@ -24,6 +25,11 @@ class AskIn(BaseModel):
 
 
 class SummaryIn(BaseModel):
+    language: str = Field(default="auto", pattern="^(auto|en|hi|mr)$")
+
+
+class KnowledgeIn(BaseModel):
+    query: str = Field(min_length=2, max_length=1000)
     language: str = Field(default="auto", pattern="^(auto|en|hi|mr)$")
 
 
@@ -66,7 +72,7 @@ async def upload(file: UploadFile = File(...), user: User = Depends(get_current_
     filename = file.filename or "file"
     ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
     if ext not in ALLOWED_EXT:
-        raise HTTPException(status_code=400, detail=f"Unsupported file type .{ext}. Supported: PDF, DOCX, TXT, CSV, XLSX, MD.")
+        raise HTTPException(status_code=400, detail=f"Unsupported file type .{ext}. Supported: PDF, DOCX, PPTX, TXT, CSV, XLSX, MD.")
     data = await file.read()
     if not data:
         raise HTTPException(status_code=400, detail="The file is empty.")
@@ -108,6 +114,35 @@ async def upload(file: UploadFile = File(...), user: User = Depends(get_current_
     return _out(rec, include_text=True)
 
 
+@router.post("/knowledge")
+async def knowledge_search(body: KnowledgeIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Answer a question from all uploaded documents (personal knowledge base)."""
+    hits = await search_knowledge(db, user.id, body.query)
+    if not hits:
+        raise HTTPException(status_code=404, detail="Upload documents in File Intelligence first. Then ask questions across all of them here.")
+    lang = _lang(body.language, body.query, user)
+    context = "\n\n".join(
+        f"Document: {h['filename']}\n" + wrap_untrusted(f"document {h['filename']}", h["text"], 3000) for h in hits
+    )
+    prompt = (
+        "You are AKSHU AI. " + language_instruction(lang)
+        + " Answer the question using ONLY the knowledge base excerpts below. Cite the file names. If the answer is not in the documents, say so clearly.\n\n"
+        + context
+        + f"\n\nQuestion: {body.query}"
+    )
+    try:
+        answer = await llm.chat([
+            {"role": "system", "content": PERSONA},
+            {"role": "user", "content": prompt},
+        ], max_tokens=1500)
+    except llm.LLMNotConfigured as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except llm.LLMError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    await log_activity(db, user.id, "files", "Knowledge search", body.query[:120])
+    return {"answer": answer, "language": lang, "sources": [h["filename"] for h in hits]}
+
+
 @router.get("/{file_id}")
 async def get_file(file_id: int, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     rec = await _get_file(db, user.id, file_id)
@@ -137,11 +172,11 @@ async def summarize(file_id: int, body: SummaryIn = SummaryIn(), user: User = De
 async def ask(file_id: int, body: AskIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     rec = await _get_file(db, user.id, file_id)
     lang = _lang(body.language, body.question, user)
-    context = relevant_chunks(rec.extracted_text or "", body.question, 9000)
+    context = wrap_untrusted(f"document {rec.filename}", relevant_chunks(rec.extracted_text or "", body.question, 9000), 9000)
     prompt = (
         "You are AKSHU AI. " + language_instruction(lang)
         + " Answer the question using ONLY the document below. If the answer is not in the document, say so clearly.\n\n"
-        + f"Document: {rec.filename}\n---\n{context}\n---\nQuestion: {body.question}"
+        + f"Document: {rec.filename}\n{context}\n\nQuestion: {body.question}"
     )
     try:
         answer = await llm.chat([{"role": "user", "content": prompt}])

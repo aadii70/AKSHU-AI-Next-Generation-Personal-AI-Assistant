@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from . import llm
+from .config import get_settings
 from .models import ActivityLog, Memory
 
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
@@ -86,8 +87,59 @@ async def search_memories(db: AsyncSession, user_id: int, query: str, limit: int
 
 # ---------------- Web ----------------
 
+async def _tavily_search(query: str, max_results: int, key: str) -> list[dict]:
+    try:
+        async with httpx.AsyncClient(timeout=25) as client:
+            resp = await client.post(
+                "https://api.tavily.com/search",
+                headers={"Authorization": f"Bearer {key}"},
+                json={"api_key": key, "query": query, "max_results": max_results},
+            )
+        if resp.status_code >= 400:
+            return []
+        return [
+            {"title": r.get("title", ""), "url": r.get("url", ""), "snippet": r.get("content", "")}
+            for r in resp.json().get("results", [])
+            if r.get("url")
+        ][:max_results]
+    except Exception:
+        return []
+
+
+async def _brave_search(query: str, max_results: int, key: str) -> list[dict]:
+    try:
+        async with httpx.AsyncClient(timeout=25) as client:
+            resp = await client.get(
+                "https://api.search.brave.com/res/v1/web/search",
+                headers={"X-Subscription-Token": key, "Accept": "application/json"},
+                params={"q": query, "count": max_results},
+            )
+        if resp.status_code >= 400:
+            return []
+        return [
+            {"title": r.get("title", ""), "url": r.get("url", ""), "snippet": r.get("description", "")}
+            for r in resp.json().get("web", {}).get("results", [])
+            if r.get("url")
+        ][:max_results]
+    except Exception:
+        return []
+
+
 async def web_search(query: str, max_results: int = 6) -> list[dict]:
-    """Search DuckDuckGo HTML endpoint. Returns [{title, url, snippet}]."""
+    """Search the web. Returns [{title, url, snippet}].
+
+    Uses Tavily or Brave when their API key is set. Otherwise scrapes
+    DuckDuckGo (with a Bing fallback), which can be blocked by captcha.
+    """
+    cfg = get_settings()
+    if cfg.TAVILY_API_KEY:
+        found = await _tavily_search(query, max_results, cfg.TAVILY_API_KEY)
+        if found:
+            return found
+    if cfg.BRAVE_API_KEY:
+        found = await _brave_search(query, max_results, cfg.BRAVE_API_KEY)
+        if found:
+            return found
     results: list[dict] = []
     headers = {"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9"}
     try:
@@ -112,6 +164,8 @@ async def web_search(query: str, max_results: int = 6) -> list[dict]:
     except Exception:
         results = []
     if not results:
+        results = await _bing_search(query, max_results, headers)
+    if not results:
         # Fallback: DuckDuckGo Instant Answer API
         try:
             async with httpx.AsyncClient(timeout=15, headers=headers) as client:
@@ -124,6 +178,35 @@ async def web_search(query: str, max_results: int = 6) -> list[dict]:
                     results.append({"title": topic["Text"][:80], "url": topic.get("FirstURL", ""), "snippet": topic["Text"]})
         except Exception:
             pass
+    return results
+
+
+async def _bing_search(query: str, max_results: int = 6, headers: dict | None = None) -> list[dict]:
+    """Fallback web search using Bing's HTML results page."""
+    results: list[dict] = []
+    try:
+        async with httpx.AsyncClient(
+            timeout=20,
+            follow_redirects=True,
+            headers=headers or {"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9"},
+        ) as client:
+            resp = await client.get("https://www.bing.com/search", params={"q": query, "count": max_results})
+        soup = BeautifulSoup(resp.text, "html.parser")
+        for li in soup.select("li.b_algo"):
+            a = li.select_one("h2 a")
+            href = a.get("href", "") if a else ""
+            if not a or not href.startswith(("http://", "https://")):
+                continue
+            p = li.select_one(".b_caption p") or li.select_one("p")
+            results.append({
+                "title": a.get_text(" ", strip=True),
+                "url": href,
+                "snippet": p.get_text(" ", strip=True) if p else "",
+            })
+            if len(results) >= max_results:
+                break
+    except Exception:
+        results = []
     return results
 
 
@@ -183,7 +266,54 @@ def extract_text(filename: str, data: bytes) -> str:
                 if any(v is not None for v in row):
                     lines.append(" | ".join("" if v is None else str(v) for v in row))
         return "\n".join(lines)
-    raise ValueError(f"Unsupported file type: .{ext}. Supported: PDF, DOCX, TXT, CSV, XLSX.")
+    if ext == "pptx":
+        from pptx import Presentation
+
+        prs = Presentation(io.BytesIO(data))
+        lines = []
+        for i, slide in enumerate(prs.slides, 1):
+            parts: list[str] = []
+            for shape in slide.shapes:
+                if getattr(shape, "has_text_frame", False):
+                    txt = shape.text_frame.text.strip()
+                    if txt:
+                        parts.append(txt)
+                if getattr(shape, "has_table", False):
+                    for row in shape.table.rows:
+                        parts.append(" | ".join(c.text for c in row.cells))
+            if parts:
+                lines.append(f"## Slide {i}\n" + "\n".join(parts))
+        return "\n\n".join(lines)
+    raise ValueError(f"Unsupported file type: .{ext}. Supported: PDF, DOCX, PPTX, TXT, CSV, XLSX, MD.")
+
+
+async def search_knowledge(db: AsyncSession, user_id: int, query: str, max_files: int = 4, max_chars: int = 9000) -> list[dict]:
+    """Search all uploaded documents of a user. Returns [{id, filename, text}] ranked by relevance."""
+    from .models import FileRecord
+
+    rows = (await db.execute(select(FileRecord).where(FileRecord.user_id == user_id).order_by(FileRecord.id.desc()))).scalars().all()
+    if not rows:
+        return []
+    q = _keywords(query)
+    scored: list[tuple[float, FileRecord]] = []
+    for f in rows:
+        text = f.extracted_text or ""
+        if not text.strip():
+            continue
+        score = len(q & _keywords(f.filename + " " + text[:30000])) if q else 0
+        scored.append((float(score), f))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    out: list[dict] = []
+    used = 0
+    for _, f in scored[:max_files]:
+        chunk = relevant_chunks(f.extracted_text or "", query, min(2500, max(500, max_chars - used)))
+        if not chunk.strip():
+            continue
+        out.append({"id": f.id, "filename": f.filename, "text": chunk})
+        used += len(chunk)
+        if used >= max_chars:
+            break
+    return out
 
 
 def relevant_chunks(text: str, question: str, max_chars: int = 9000) -> str:

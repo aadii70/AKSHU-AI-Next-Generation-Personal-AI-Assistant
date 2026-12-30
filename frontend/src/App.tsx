@@ -14,6 +14,7 @@ import Tasks from './pages/Tasks'
 import Calendar from './pages/Calendar'
 import Email from './pages/Email'
 import Agents from './pages/Agents'
+import Missions from './pages/Missions'
 import Activity from './pages/Activity'
 import Settings from './pages/Settings'
 
@@ -53,6 +54,7 @@ export default function App() {
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/email" element={<Email />} />
         <Route path="/agents" element={<Agents />} />
+        <Route path="/missions" element={<Missions />} />
         <Route path="/activity" element={<Activity />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
