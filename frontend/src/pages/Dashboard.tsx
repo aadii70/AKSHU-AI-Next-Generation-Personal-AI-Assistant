@@ -108,86 +108,92 @@ export default function Dashboard() {
     <div className="-mt-2 space-y-5">
       {error && <ErrorBox message={error} />}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        {/* Center stage */}
-        <div className="flex flex-col gap-5">
-          <section className="glass-strong relative overflow-hidden p-5 sm:p-6 animate-fadeUp">
-            {/* Glow + ring decorations */}
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-glow-cyan/15" />
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-glow-cyan/15" />
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-glow-blue/10 blur-3xl" />
-            <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-glow-purple/15 blur-3xl" />
+      {/* Center stage: fills the whole screen */}
+      <section className="glass-strong relative flex min-h-[calc(100vh-116px)] items-center justify-center overflow-hidden p-5 sm:p-8 animate-fadeUp">
+        {/* Glow + ring decorations */}
+        <div className="pointer-events-none absolute left-1/2 top-1/2 h-[760px] w-[760px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-glow-blue/10 blur-3xl" />
+        <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-glow-purple/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-glow-cyan/10 blur-3xl" />
 
-            <div className="relative flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:gap-6">
-              {/* Greeting bubble */}
-              <div className="relative max-w-[260px] shrink-0 rounded-2xl rounded-br-sm border border-glow-cyan/40 bg-navy-900/85 p-4 shadow-[0_0_30px_rgba(34,211,238,0.25)] sm:mt-6">
-                <div className="text-2xl font-bold leading-tight text-white">
-                  {t(lang, 'welcome')}, <span className="text-glow-cyan">{user?.name || 'friend'}!</span>
-                </div>
-                <p className="mt-1 text-sm text-slate-300">{t(lang, 'howCanIHelp')}</p>
-                <svg viewBox="0 0 140 18" className="mt-2 h-4 w-36 text-glow-cyan" fill="none">
-                  <path
-                    d="M0 9 L12 9 L16 3 L20 15 L24 5 L28 12 L32 9 L48 9 L52 2 L56 16 L60 9 L74 9 L78 4 L82 14 L86 7 L90 10 L94 9 L140 9"
-                    stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"
-                  />
-                </svg>
+        <div className="relative flex w-full max-w-6xl flex-col items-center gap-6 lg:gap-8">
+          <div className="flex w-full flex-col items-center gap-6 lg:flex-row lg:justify-between lg:gap-10">
+            {/* Greeting bubble */}
+            <div className="relative w-full max-w-md shrink-0 rounded-3xl rounded-br-md border border-glow-cyan/40 bg-navy-900/85 p-6 shadow-[0_0_40px_rgba(34,211,238,0.25)] lg:mt-6 lg:p-7">
+              <div className="text-3xl font-bold leading-tight text-white lg:text-4xl">
+                {t(lang, 'welcome')}, <span className="text-glow-cyan">{user?.name || 'friend'}!</span>
               </div>
-
-              {/* Avatar */}
-              <div className="flex flex-1 flex-col items-center justify-center">
-                <button onClick={toggleMic} title={t(lang, 'listen')} className="transition-transform hover:scale-[1.02] active:scale-[0.99]">
-                  <Avatar size="hero" state={listening ? 'listening' : speaking ? 'speaking' : 'idle'} />
-                </button>
-                <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-slate-300">
-                  <span className={`h-2 w-2 rounded-full ${user?.llm_configured === false ? 'bg-amber-400' : listening ? 'bg-emerald-400 animate-blink' : 'bg-glow-cyan animate-blink'}`} />
-                  {user?.llm_configured === false
-                    ? t(lang, 'statusOffline')
-                    : listening
-                      ? t(lang, 'statusListening')
-                      : t(lang, 'statusOnline')}
-                </div>
-              </div>
+              <p className="mt-2 text-base text-slate-300 lg:text-lg">{t(lang, 'howCanIHelp')}</p>
+              <svg viewBox="0 0 140 18" className="mt-3 h-5 w-44 text-glow-cyan lg:w-56" fill="none">
+                <path
+                  d="M0 9 L12 9 L16 3 L20 15 L24 5 L28 12 L32 9 L48 9 L52 2 L56 16 L60 9 L74 9 L78 4 L82 14 L86 7 L90 10 L94 9 L140 9"
+                  stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"
+                />
+              </svg>
             </div>
 
-            {/* Input bar */}
-            <form onSubmit={submit} className="relative mt-5">
-              <div className="flex items-center gap-2 rounded-full border border-glow-cyan/30 bg-navy-950/80 py-2 pl-4 pr-2 shadow-[0_0_30px_rgba(34,211,238,0.15)] transition focus-within:border-glow-cyan/70 focus-within:shadow-[0_0_36px_rgba(34,211,238,0.3)]">
-                <button
-                  type="button"
-                  onClick={toggleMic}
-                  title={t(lang, 'listen')}
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${listening ? 'bg-emerald-500/25 text-emerald-300' : 'text-glow-cyan hover:bg-white/10'}`}
-                >
-                  {listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                </button>
-                <input
-                  className="h-10 min-w-0 flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 outline-none"
-                  placeholder={listening ? t(lang, 'listening') : t(lang, 'askAnything')}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  maxLength={12000}
-                />
-                <button type="button" onClick={() => nav('/files')} title={t(lang, 'files')} className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white sm:flex">
-                  <Paperclip className="h-4 w-4" />
-                </button>
-                <button type="button" onClick={() => nav('/vision')} title={t(lang, 'vision')} className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white sm:flex">
-                  <ImageIcon className="h-4 w-4" />
-                </button>
-                <button type="submit" title={t(lang, 'send')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-glow-cyan to-glow-blue text-white shadow-[0_0_20px_rgba(34,211,238,0.5)] transition hover:brightness-110">
-                  <Send className="h-4 w-4" />
+            {/* Avatar */}
+            <div className="flex flex-col items-center justify-center">
+              <div className="relative flex items-center justify-center">
+                <div className="pointer-events-none absolute -inset-[17%] rounded-full border border-glow-cyan/15" />
+                <div className="pointer-events-none absolute -inset-[9%] rounded-full border border-dashed border-glow-cyan/15" />
+                <button onClick={toggleMic} title={t(lang, 'listen')} className="relative transition-transform hover:scale-[1.02] active:scale-[0.99]">
+                  <Avatar size="stage" state={listening ? 'listening' : speaking ? 'speaking' : 'idle'} />
                 </button>
               </div>
-            </form>
+              <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-1.5 text-sm text-slate-300">
+                <span className={`h-2 w-2 rounded-full ${user?.llm_configured === false ? 'bg-amber-400' : listening ? 'bg-emerald-400 animate-blink' : 'bg-glow-cyan animate-blink'}`} />
+                {user?.llm_configured === false
+                  ? t(lang, 'statusOffline')
+                  : listening
+                    ? t(lang, 'statusListening')
+                    : t(lang, 'statusOnline')}
+              </div>
+            </div>
+          </div>
 
-            <div className="relative mt-3 flex flex-wrap items-center justify-center gap-2">
-              <button onClick={activate} className="btn-ghost text-xs"><Volume2 className="h-3.5 w-3.5" /> Activate voice</button>
-              <button onClick={toggleVoiceOut} className="btn-ghost text-xs">
-                {voiceOut ? <Volume2 className="h-3.5 w-3.5 text-glow-cyan" /> : <VolumeX className="h-3.5 w-3.5" />}
-                {voiceOut ? t(lang, 'voiceOn') : t(lang, 'voiceOff')}
+          {/* Input bar */}
+          <form onSubmit={submit} className="relative w-full max-w-4xl">
+            <div className="flex items-center gap-2 rounded-full border border-glow-cyan/30 bg-navy-950/80 py-2.5 pl-5 pr-2.5 shadow-[0_0_30px_rgba(34,211,238,0.15)] transition focus-within:border-glow-cyan/70 focus-within:shadow-[0_0_36px_rgba(34,211,238,0.3)]">
+              <button
+                type="button"
+                onClick={toggleMic}
+                title={t(lang, 'listen')}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${listening ? 'bg-emerald-500/25 text-emerald-300' : 'text-glow-cyan hover:bg-white/10'}`}
+              >
+                {listening ? <Square className="h-4 w-4" /> : <Mic className="h-5 w-5" />}
+              </button>
+              <input
+                className="h-12 min-w-0 flex-1 bg-transparent text-base text-slate-100 placeholder-slate-500 outline-none"
+                placeholder={listening ? t(lang, 'listening') : t(lang, 'askAnything')}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                maxLength={12000}
+              />
+              <button type="button" onClick={() => nav('/files')} title={t(lang, 'files')} className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white sm:flex">
+                <Paperclip className="h-5 w-5" />
+              </button>
+              <button type="button" onClick={() => nav('/vision')} title={t(lang, 'vision')} className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white sm:flex">
+                <ImageIcon className="h-5 w-5" />
+              </button>
+              <button type="submit" title={t(lang, 'send')} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-glow-cyan to-glow-blue text-white shadow-[0_0_20px_rgba(34,211,238,0.5)] transition hover:brightness-110">
+                <Send className="h-5 w-5" />
               </button>
             </div>
-          </section>
+          </form>
 
+          <div className="relative flex flex-wrap items-center justify-center gap-3">
+            <button onClick={activate} className="btn-ghost text-sm"><Volume2 className="h-4 w-4" /> Activate voice</button>
+            <button onClick={toggleVoiceOut} className="btn-ghost text-sm">
+              {voiceOut ? <Volume2 className="h-4 w-4 text-glow-cyan" /> : <VolumeX className="h-4 w-4" />}
+              {voiceOut ? t(lang, 'voiceOn') : t(lang, 'voiceOff')}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        {/* Left column */}
+        <div className="flex flex-col gap-5">
           {/* Recent conversations */}
           <section className="panel p-5 animate-fadeUp">
             <div className="mb-4 flex items-center justify-between gap-2">
