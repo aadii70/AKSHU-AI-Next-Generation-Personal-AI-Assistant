@@ -127,8 +127,7 @@ def main() -> None:
     args = [
         browser,
         f"--app={URL}",
-        "--window-size=1440,920",
-        "--window-position=60,40",
+        "--start-maximized",
         f"--user-data-dir={profile}",
         "--no-first-run",
         "--no-default-browser-check",
