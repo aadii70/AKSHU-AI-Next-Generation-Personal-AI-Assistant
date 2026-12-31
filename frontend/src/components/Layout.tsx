@@ -49,7 +49,6 @@ export default function Layout() {
         </span>
         <div>
           <div className="font-display text-xl font-bold leading-none tracking-wider text-white">AKSHU <span className="text-glow-cyan">AI</span></div>
-          <div className="mt-1.5 text-[10px] uppercase tracking-[0.18em] text-slate-400">{t(lang, 'jervisEdition')}</div>
         </div>
       </div>
 

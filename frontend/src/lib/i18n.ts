@@ -49,7 +49,6 @@ const D: Dict = {
   add: ['Add', 'जोड़ें', 'जोडा'],
   signOut: ['Sign out', 'साइन आउट', 'साइन आउट'],
   online: ['Online', 'ऑनलाइन', 'ऑनलाइन'],
-  jervisEdition: ['J.A.R.V.I.S. Edition', 'J.A.R.V.I.S. Edition', 'J.A.R.V.I.S. Edition'],
   systemOverview: ['System overview', 'सिस्टम अवलोकन', 'सिस्टम विहंगावलोकन'],
   gaugeTasks: ['Tasks', 'कार्य', 'कामे'],
   gaugeMemories: ['Memories', 'यादें', 'आठवणी'],
