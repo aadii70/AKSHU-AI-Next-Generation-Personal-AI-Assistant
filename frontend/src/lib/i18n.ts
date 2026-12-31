@@ -49,6 +49,15 @@ const D: Dict = {
   add: ['Add', 'जोड़ें', 'जोडा'],
   signOut: ['Sign out', 'साइन आउट', 'साइन आउट'],
   online: ['Online', 'ऑनलाइन', 'ऑनलाइन'],
+  jervisEdition: ['J.A.R.V.I.S. Edition', 'J.A.R.V.I.S. Edition', 'J.A.R.V.I.S. Edition'],
+  systemOverview: ['System overview', 'सिस्टम अवलोकन', 'सिस्टम विहंगावलोकन'],
+  gaugeTasks: ['Tasks', 'कार्य', 'कामे'],
+  gaugeMemories: ['Memories', 'यादें', 'आठवणी'],
+  gaugeActivity: ['Activity', 'गतिविधि', 'क्रियाकलाप'],
+  gaugeAI: ['AI core', 'AI कोर', 'AI कोर'],
+  howCanIHelp: ['How can I help you today?', 'मैं आपकी कैसे मदद कर सकती हूँ?', 'मी तुम्हाला कशी मदत करू शकते?'],
+  seeAll: ['See all', 'सभी देखें', 'सर्व पहा'],
+  viewMemories: ['View memories', 'यादें देखें', 'आठवणी पहा'],
 }
 
 export function t(lang: Lang, key: keyof typeof D | string): string {

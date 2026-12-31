@@ -7,9 +7,9 @@
   body {
     @apply bg-navy-950 text-slate-100 font-sans antialiased;
     background-image:
-      radial-gradient(900px 500px at 10% -10%, rgba(168, 85, 247, 0.16), transparent 60%),
-      radial-gradient(900px 500px at 100% 0%, rgba(34, 211, 238, 0.12), transparent 55%),
-      radial-gradient(800px 600px at 50% 110%, rgba(59, 130, 246, 0.14), transparent 60%);
+      radial-gradient(900px 500px at 10% -10%, rgba(59, 130, 246, 0.18), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(34, 211, 238, 0.16), transparent 55%),
+      radial-gradient(800px 600px at 50% 110%, rgba(34, 211, 238, 0.12), transparent 60%);
     background-attachment: fixed;
   }
   ::selection { background: rgba(168, 85, 247, 0.45); }
@@ -25,6 +25,12 @@
   }
   .glass-strong {
     @apply rounded-2xl border border-white/15 bg-navy-800/70 backdrop-blur-2xl shadow-[0_10px_50px_rgba(0,0,0,0.5)];
+  }
+  .panel {
+    @apply rounded-2xl border border-glow-cyan/15 bg-navy-900/80 backdrop-blur-xl shadow-[0_0_30px_rgba(34,211,238,0.08),inset_0_0_30px_rgba(34,211,238,0.04)];
+  }
+  .panel-title {
+    @apply text-xs font-bold uppercase tracking-[0.18em] text-cyan-200;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-glow-cyan/50;
@@ -48,7 +54,7 @@
     @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 transition-all duration-200 hover:bg-white/[0.06] hover:text-white;
   }
   .nav-link-active {
-    @apply text-white bg-gradient-to-r from-glow-purple/25 via-glow-blue/15 to-transparent border border-white/10 shadow-[inset_0_0_24px_rgba(168,85,247,0.18)];
+    @apply text-white bg-gradient-to-r from-glow-cyan/25 via-glow-blue/15 to-transparent border border-glow-cyan/30 shadow-[inset_0_0_24px_rgba(34,211,238,0.18),0_0_18px_rgba(34,211,238,0.15)];
   }
 }
 

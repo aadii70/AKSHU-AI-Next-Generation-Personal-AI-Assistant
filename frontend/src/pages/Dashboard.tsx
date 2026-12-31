@@ -1,24 +1,26 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Activity, ArrowRight, Bot, Brain, Cpu, Eye, FileText, Globe, ListTodo, Mic, MicOff,
-  MessageSquare, Send, Sparkles, Square, Volume2, VolumeX,
+  Activity, Brain, Cpu, Eye, FileText, Globe, Leaf, ListTodo, Mic, MessageSquare,
+  Paperclip, Send, Square, Sun, Volume2, VolumeX, Image as ImageIcon,
 } from 'lucide-react'
 import Avatar from '../components/Avatar'
-import { Card, EmptyState, ErrorBox } from '../components/ui'
+import { EmptyState, ErrorBox } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { api, errorMessage } from '../lib/api'
 import { t, type Lang } from '../lib/i18n'
 import { speak, speechRecognitionAvailable, startListening, stopSpeaking, type Listener } from '../lib/voice'
 
 const QUICK = [
-  { to: '/chat', label: 'AI Chat', icon: MessageSquare },
-  { to: '/voice', label: 'Voice', icon: Mic },
-  { to: '/vision', label: 'Vision', icon: Eye },
-  { to: '/search', label: 'Research', icon: Globe },
-  { to: '/files', label: 'Files', icon: FileText },
-  { to: '/agents', label: 'Agents', icon: Bot },
+  { to: '/chat', key: 'chat', icon: MessageSquare, color: 'from-emerald-400/30 to-emerald-500/5 text-emerald-300' },
+  { to: '/voice', key: 'voice', icon: Mic, color: 'from-amber-400/30 to-amber-500/5 text-amber-300' },
+  { to: '/vision', key: 'vision', icon: Eye, color: 'from-sky-400/30 to-sky-500/5 text-sky-300' },
+  { to: '/search', key: 'search', icon: Globe, color: 'from-cyan-400/30 to-cyan-500/5 text-cyan-300' },
+  { to: '/tasks', key: 'tasks', icon: ListTodo, color: 'from-blue-400/30 to-blue-500/5 text-blue-300' },
+  { to: '/computer', key: 'computer', icon: Cpu, color: 'from-violet-400/30 to-violet-500/5 text-violet-300' },
 ]
+
+const CONV_ICONS = [Leaf, FileText, Sun, Globe, MessageSquare]
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -26,7 +28,7 @@ export default function Dashboard() {
   const lang: Lang = user?.language || 'en'
   const [convs, setConvs] = useState<any[]>([])
   const [stats, setStats] = useState<any>(null)
-  const [tasks, setTasks] = useState<any[]>([])
+  const [allTasks, setAllTasks] = useState<any[]>([])
   const [input, setInput] = useState('')
   const [error, setError] = useState('')
   const [listening, setListening] = useState(false)
@@ -41,13 +43,19 @@ export default function Dashboard() {
   useEffect(() => {
     Promise.all([api('/chat/conversations'), api('/activity/stats'), api('/productivity/tasks')])
       .then(([c, s, tk]) => {
-        setConvs(c.slice(0, 5))
+        setConvs(c.slice(0, 4))
         setStats(s)
-        setTasks(tk.filter((x: any) => x.status !== 'done').slice(0, 5))
+        setAllTasks(tk)
       })
       .catch((e) => setError(errorMessage(e)))
     return () => stopSpeaking()
   }, [])
+
+  const activeTasks = allTasks.filter((x: any) => x.status !== 'done').slice(0, 4)
+  const doneCount = allTasks.filter((x: any) => x.status === 'done').length
+  const totalTasks = allTasks.length
+  const tasksPct = totalTasks ? (doneCount / totalTasks) * 100 : 0
+  const aiPct = user?.llm_configured === false ? 35 : 100
 
   function toggleMic() {
     if (listening) {
@@ -97,157 +105,212 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="-mt-2 space-y-5">
       {error && <ErrorBox message={error} />}
 
-      {/* Hero */}
-      <section className="glass-strong relative overflow-hidden p-6 sm:p-8 animate-fadeUp">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-glow-purple/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-glow-cyan/15 blur-3xl" />
-        <div className="relative flex flex-col items-center gap-6 text-center lg:flex-row lg:text-left">
-          <button onClick={toggleMic} title={t(lang, 'listen')} className="transition-transform hover:scale-[1.02] active:scale-[0.99]">
-            <Avatar size="hero" state={listening ? 'listening' : speaking ? 'speaking' : 'idle'} />
-          </button>
-          <div className="flex-1">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-slate-300">
-              <span className={`h-2 w-2 rounded-full ${user?.llm_configured === false ? 'bg-amber-400' : listening ? 'bg-emerald-400 animate-blink' : 'bg-glow-cyan animate-blink'}`} />
-              {user?.llm_configured === false
-                ? t(lang, 'statusOffline')
-                : listening
-                  ? t(lang, 'statusListening')
-                  : t(lang, 'statusOnline')}
-            </div>
-            <h1 className="mt-3 text-3xl font-bold text-white sm:text-4xl">
-              {t(lang, 'welcome')}, <span className="bg-gradient-to-r from-glow-purple via-glow-blue to-glow-cyan bg-clip-text text-transparent">{user?.name || 'friend'}</span>
-            </h1>
-            <p className="mt-2 max-w-xl text-slate-400">{t(lang, 'tagline')}</p>
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        {/* Center stage */}
+        <div className="flex flex-col gap-5">
+          <section className="glass-strong relative overflow-hidden p-5 sm:p-6 animate-fadeUp">
+            {/* Glow + ring decorations */}
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-glow-cyan/15" />
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-glow-cyan/15" />
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-glow-blue/10 blur-3xl" />
+            <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-glow-purple/15 blur-3xl" />
 
-            <form onSubmit={submit} className="mt-5 flex items-center gap-2">
-              <div className="relative flex-1">
-                <Sparkles className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-glow-cyan" />
+            <div className="relative flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:gap-6">
+              {/* Greeting bubble */}
+              <div className="relative max-w-[260px] shrink-0 rounded-2xl rounded-br-sm border border-glow-cyan/40 bg-navy-900/85 p-4 shadow-[0_0_30px_rgba(34,211,238,0.25)] sm:mt-6">
+                <div className="text-2xl font-bold leading-tight text-white">
+                  {t(lang, 'welcome')}, <span className="text-glow-cyan">{user?.name || 'friend'}!</span>
+                </div>
+                <p className="mt-1 text-sm text-slate-300">{t(lang, 'howCanIHelp')}</p>
+                <svg viewBox="0 0 140 18" className="mt-2 h-4 w-36 text-glow-cyan" fill="none">
+                  <path
+                    d="M0 9 L12 9 L16 3 L20 15 L24 5 L28 12 L32 9 L48 9 L52 2 L56 16 L60 9 L74 9 L78 4 L82 14 L86 7 L90 10 L94 9 L140 9"
+                    stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+
+              {/* Avatar */}
+              <div className="flex flex-1 flex-col items-center justify-center">
+                <button onClick={toggleMic} title={t(lang, 'listen')} className="transition-transform hover:scale-[1.02] active:scale-[0.99]">
+                  <Avatar size="hero" state={listening ? 'listening' : speaking ? 'speaking' : 'idle'} />
+                </button>
+                <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-slate-300">
+                  <span className={`h-2 w-2 rounded-full ${user?.llm_configured === false ? 'bg-amber-400' : listening ? 'bg-emerald-400 animate-blink' : 'bg-glow-cyan animate-blink'}`} />
+                  {user?.llm_configured === false
+                    ? t(lang, 'statusOffline')
+                    : listening
+                      ? t(lang, 'statusListening')
+                      : t(lang, 'statusOnline')}
+                </div>
+              </div>
+            </div>
+
+            {/* Input bar */}
+            <form onSubmit={submit} className="relative mt-5">
+              <div className="flex items-center gap-2 rounded-full border border-glow-cyan/30 bg-navy-950/80 py-2 pl-4 pr-2 shadow-[0_0_30px_rgba(34,211,238,0.15)] transition focus-within:border-glow-cyan/70 focus-within:shadow-[0_0_36px_rgba(34,211,238,0.3)]">
+                <button
+                  type="button"
+                  onClick={toggleMic}
+                  title={t(lang, 'listen')}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${listening ? 'bg-emerald-500/25 text-emerald-300' : 'text-glow-cyan hover:bg-white/10'}`}
+                >
+                  {listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
                 <input
-                  className="input h-12 rounded-2xl pl-11 pr-4"
+                  className="h-10 min-w-0 flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 outline-none"
                   placeholder={listening ? t(lang, 'listening') : t(lang, 'askAnything')}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   maxLength={12000}
                 />
+                <button type="button" onClick={() => nav('/files')} title={t(lang, 'files')} className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white sm:flex">
+                  <Paperclip className="h-4 w-4" />
+                </button>
+                <button type="button" onClick={() => nav('/vision')} title={t(lang, 'vision')} className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white sm:flex">
+                  <ImageIcon className="h-4 w-4" />
+                </button>
+                <button type="submit" title={t(lang, 'send')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-glow-cyan to-glow-blue text-white shadow-[0_0_20px_rgba(34,211,238,0.5)] transition hover:brightness-110">
+                  <Send className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={toggleMic}
-                className={`btn h-12 w-12 rounded-2xl p-0 ${listening ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'border border-white/10 bg-white/[0.05] text-slate-300 hover:bg-white/10'}`}
-                title={t(lang, 'listen')}
-              >
-                {listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              </button>
-              <button type="submit" className="btn-primary h-12 w-12 rounded-2xl p-0" title={t(lang, 'send')}>
-                <Send className="h-4 w-4" />
-              </button>
             </form>
 
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+            <div className="relative mt-3 flex flex-wrap items-center justify-center gap-2">
               <button onClick={activate} className="btn-ghost text-xs"><Volume2 className="h-3.5 w-3.5" /> Activate voice</button>
               <button onClick={toggleVoiceOut} className="btn-ghost text-xs">
                 {voiceOut ? <Volume2 className="h-3.5 w-3.5 text-glow-cyan" /> : <VolumeX className="h-3.5 w-3.5" />}
                 {voiceOut ? t(lang, 'voiceOn') : t(lang, 'voiceOff')}
               </button>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {/* Quick actions */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {QUICK.map(({ to, label, icon: Icon }) => (
-          <button key={to} onClick={() => nav(to)} className="glass group flex items-center gap-3 p-4 text-left transition hover:border-glow-cyan/40 hover:bg-white/[0.07]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-glow-purple/30 to-glow-cyan/20 text-glow-cyan transition group-hover:scale-110">
-              <Icon className="h-4 w-4" />
-            </span>
-            <span className="text-sm font-medium text-slate-200">{label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Recent conversations */}
-        <Card title={t(lang, 'recentChats')} icon={<MessageSquare className="h-4 w-4 text-glow-cyan" />} right={
-          <button onClick={() => nav('/chat')} className="text-xs text-glow-cyan hover:underline">Open chat</button>
-        }>
-          {convs.length === 0 ? (
-            <EmptyState title="No conversations yet" hint="Start a chat and it will appear here." icon={<MessageSquare className="h-6 w-6" />} />
-          ) : (
-            <ul className="space-y-2">
-              {convs.map((c) => (
-                <li key={c.id}>
-                  <button onClick={() => nav('/chat', { state: { conversationId: c.id } })} className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 text-left text-sm text-slate-300 transition hover:bg-white/[0.07]">
-                    <span className="truncate">{c.title}</span>
-                    <span className="chip uppercase">{c.language}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        {/* Active tasks */}
-        <Card title={t(lang, 'activeTasks')} icon={<ListTodo className="h-4 w-4 text-glow-purple" />} right={
-          <button onClick={() => nav('/tasks')} className="text-xs text-glow-cyan hover:underline">Manage</button>
-        }>
-          {tasks.length === 0 ? (
-            <EmptyState title="No active tasks" hint="Add tasks in Task Automation." icon={<ListTodo className="h-6 w-6" />} />
-          ) : (
-            <ul className="space-y-2">
-              {tasks.map((tk) => (
-                <li key={tk.id} className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 text-sm">
-                  <span className="truncate text-slate-300">{tk.title}</span>
-                  <span className={`chip ${tk.priority === 'high' ? 'text-rose-300' : tk.priority === 'low' ? 'text-slate-400' : 'text-amber-200'}`}>{tk.priority}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        {/* Memory + status */}
-        <div className="space-y-6">
-          <Card title="Memory & activity" icon={<Brain className="h-4 w-4 text-glow-cyan" />}>
-            <div className="grid grid-cols-2 gap-3">
-              <Stat label={t(lang, 'memories')} value={stats?.memories ?? '–'} icon={<Brain className="h-4 w-4" />} />
-              <Stat label="Open tasks" value={stats?.open_tasks ?? '–'} icon={<ListTodo className="h-4 w-4" />} />
-              <Stat label="Activities" value={stats?.activities ?? '–'} icon={<Activity className="h-4 w-4" />} />
-              <Stat label="Errors" value={stats?.errors ?? '–'} icon={<Cpu className="h-4 w-4" />} />
+          {/* Recent conversations */}
+          <section className="panel p-5 animate-fadeUp">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="panel-title">{t(lang, 'recentChats')}</h2>
+              <button onClick={() => nav('/chat')} className="inline-flex items-center gap-1 text-xs text-glow-cyan hover:underline">
+                {t(lang, 'seeAll')} <span aria-hidden>→</span>
+              </button>
             </div>
-            <button onClick={() => nav('/memory')} className="mt-3 flex w-full items-center justify-between rounded-xl border border-white/[0.06] px-3 py-2 text-sm text-slate-300 hover:bg-white/[0.05]">
-              View memories <ArrowRight className="h-4 w-4" />
+            {convs.length === 0 ? (
+              <EmptyState title="No conversations yet" hint="Start a chat and it will appear here." icon={<MessageSquare className="h-6 w-6" />} />
+            ) : (
+              <ul className="space-y-2">
+                {convs.map((c, i) => {
+                  const Icon = CONV_ICONS[i % CONV_ICONS.length]
+                  return (
+                    <li key={c.id}>
+                      <button onClick={() => nav('/chat', { state: { conversationId: c.id } })} className="flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 text-left transition hover:border-glow-cyan/30 hover:bg-white/[0.06]">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300">
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm text-slate-200">{c.title}</span>
+                        <span className="chip uppercase">{c.language}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        {/* Right column */}
+        <div className="flex flex-col gap-5">
+          {/* System overview */}
+          <section className="panel p-5 animate-fadeUp">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="panel-title">{t(lang, 'systemOverview')}</h2>
+              <Activity className="h-4 w-4 text-glow-cyan" />
+            </div>
+            <div className="grid grid-cols-4 gap-2">
+              <Gauge label={t(lang, 'gaugeTasks')} pct={tasksPct} value={`${Math.round(tasksPct)}%`} />
+              <Gauge label={t(lang, 'gaugeMemories')} pct={Math.min(100, (stats?.memories ?? 0) * 10)} value={String(stats?.memories ?? '–')} />
+              <Gauge label={t(lang, 'gaugeActivity')} pct={Math.min(100, (stats?.activities ?? 0) * 5)} value={String(stats?.activities ?? '–')} />
+              <Gauge label={t(lang, 'gaugeAI')} pct={aiPct} value={`${aiPct}%`} />
+            </div>
+          </section>
+
+          {/* Quick actions */}
+          <section className="panel p-5 animate-fadeUp">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="panel-title">{t(lang, 'quickActions')}</h2>
+              <button onClick={() => nav('/missions')} className="inline-flex items-center gap-1 text-xs text-glow-cyan hover:underline">
+                {t(lang, 'seeAll')} <span aria-hidden>→</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              {QUICK.map(({ to, key, icon: Icon, color }) => (
+                <button
+                  key={to}
+                  onClick={() => nav(to)}
+                  className="group flex flex-col items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-2 py-3 text-center transition hover:border-glow-cyan/40 hover:bg-white/[0.07]"
+                >
+                  <span className={`flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br ${color} transition group-hover:scale-110`}>
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="text-xs font-medium text-slate-200">{t(lang, key)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Active tasks */}
+          <section className="panel p-5 animate-fadeUp">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="panel-title">{t(lang, 'activeTasks')}</h2>
+              <button onClick={() => nav('/tasks')} className="inline-flex items-center gap-1 text-xs text-glow-cyan hover:underline">
+                {t(lang, 'seeAll')} <span aria-hidden>→</span>
+              </button>
+            </div>
+            {activeTasks.length === 0 ? (
+              <EmptyState title="No active tasks" hint="Add tasks in Task Automation." icon={<ListTodo className="h-6 w-6" />} />
+            ) : (
+              <ul className="space-y-2">
+                {activeTasks.map((tk) => (
+                  <li key={tk.id} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-glow-cyan/50 text-[10px] text-glow-cyan">
+                      <Brain className="h-3 w-3" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm text-slate-200">{tk.title}</div>
+                      {tk.due_at && <div className="text-[11px] text-rose-300">Due {new Date(tk.due_at).toLocaleString()}</div>}
+                    </div>
+                    <span className={`chip ${tk.priority === 'high' ? 'text-rose-300' : tk.priority === 'low' ? 'text-slate-400' : 'text-amber-200'}`}>{tk.priority}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button onClick={() => nav('/memory')} className="mt-3 flex w-full items-center justify-between rounded-xl border border-white/[0.06] px-3 py-2 text-sm text-slate-300 transition hover:bg-white/[0.05]">
+              {t(lang, 'viewMemories')} <span aria-hidden>→</span>
             </button>
-          </Card>
-          <Card title="AI status" icon={<Bot className="h-4 w-4 text-glow-purple" />}>
-            <div className="space-y-2 text-sm">
-              <Row k="Assistant" v="AKSHU AI" />
-              <Row k="Language" v={lang.toUpperCase()} />
-              <Row k="Model server" v={user?.llm_configured === false ? 'Not configured' : 'Connected'} good={user?.llm_configured !== false} />
-            </div>
-          </Card>
+          </section>
         </div>
       </div>
     </div>
   )
 }
 
-function Stat({ label, value, icon }: { label: string; value: any; icon: React.ReactNode }) {
+function Gauge({ label, pct, value }: { label: string; pct: number; value: string }) {
+  const p = Math.max(0, Math.min(100, Math.round(pct || 0)))
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-      <div className="flex items-center gap-1.5 text-xs text-slate-400">{icon}{label}</div>
-      <div className="mt-1 text-2xl font-bold text-white">{value}</div>
-    </div>
-  )
-}
-
-function Row({ k, v, good }: { k: string; v: string; good?: boolean }) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-slate-400">{k}</span>
-      <span className={good === false ? 'text-amber-300' : 'text-slate-200'}>{v}</span>
+    <div className="flex flex-col items-center gap-1.5">
+      <div
+        className="relative flex h-16 w-16 items-center justify-center rounded-full"
+        style={{
+          background: `conic-gradient(#22d3ee ${p * 3.6}deg, rgba(255,255,255,0.08) 0deg)`,
+          boxShadow: '0 0 18px rgba(34,211,238,0.25)',
+        }}
+      >
+        <div className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-navy-900 text-sm font-bold text-white">
+          {value}
+        </div>
+      </div>
+      <span className="text-center text-[11px] leading-tight text-slate-400">{label}</span>
     </div>
   )
 }
