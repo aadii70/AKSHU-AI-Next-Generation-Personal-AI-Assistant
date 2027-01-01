@@ -57,6 +57,7 @@ const D: Dict = {
   howCanIHelp: ['How can I help you today?', 'मैं आपकी कैसे मदद कर सकती हूँ?', 'मी तुम्हाला कशी मदत करू शकते?'],
   seeAll: ['See all', 'सभी देखें', 'सर्व पहा'],
   viewMemories: ['View memories', 'यादें देखें', 'आठवणी पहा'],
+  compactMode: ['Compact mode', 'कॉम्पैक्ट मोड', 'कॉम्पॅक्ट मोड'],
 }
 
 export function t(lang: Lang, key: keyof typeof D | string): string {

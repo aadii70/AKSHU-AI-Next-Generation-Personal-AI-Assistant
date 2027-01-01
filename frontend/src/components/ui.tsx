@@ -67,9 +67,9 @@ export function Notice({ children }: { children: ReactNode }) {
   )
 }
 
-export function EmptyState({ title, hint, icon }: { title: string; hint?: string; icon?: ReactNode }) {
+export function EmptyState({ title, hint, icon, compact = false }: { title: string; hint?: string; icon?: ReactNode; compact?: boolean }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 py-10 text-center">
+    <div className={`flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 text-center ${compact ? 'py-3' : 'py-10'}`}>
       <div className="text-slate-500">{icon || <Inbox className="h-7 w-7" />}</div>
       <p className="text-sm font-medium text-slate-300">{title}</p>
       {hint && <p className="max-w-sm text-xs text-slate-500">{hint}</p>}
