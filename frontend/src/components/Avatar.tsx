@@ -9,7 +9,7 @@ const SIZES: Record<string, string> = {
   xl: 'h-60 w-60 sm:h-72 sm:w-72',
   hero: 'h-56 w-56 sm:h-72 sm:w-72 lg:h-80 lg:w-80',
   stage: 'h-64 w-64 sm:h-80 sm:w-80 lg:h-[380px] lg:w-[380px] 2xl:h-[440px] 2xl:w-[440px]',
-  compact: 'h-24 w-24 sm:h-28 sm:w-28 lg:h-36 lg:w-36',
+  compact: 'h-24 w-24 sm:h-28 sm:w-28 lg:h-36 lg:w-36 [@media(min-width:1024px)_and_(max-height:899px)]:h-24 [@media(min-width:1024px)_and_(max-height:899px)]:w-24',
 }
 
 /**

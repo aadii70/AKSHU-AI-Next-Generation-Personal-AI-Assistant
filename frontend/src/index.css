@@ -58,6 +58,67 @@
   }
 }
 
+/* Compact dashboard: panels as one grid; fits one screen on short desktop heights */
+.dash-compact .dash-grid > * { min-height: 0; }
+@media (min-width: 1280px) {
+  .dash-compact .dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 12px;
+    min-height: 0;
+    flex: 1 1 0%;
+  }
+  .dash-compact .dash-recent { grid-column: 1; grid-row: 1 / span 3; }
+  .dash-compact .dash-overview { grid-column: 2; grid-row: 1; }
+  .dash-compact .dash-quick { grid-column: 2; grid-row: 2; }
+  .dash-compact .dash-tasks { grid-column: 2; grid-row: 3; }
+}
+@media (min-width: 1280px) and (max-height: 899px) {
+  .dash-root.dash-compact { height: calc(100vh - 105px); overflow: hidden; gap: 8px; }
+  .dash-compact .dash-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    align-content: start;
+  }
+  .dash-compact .dash-recent { grid-column: 1; grid-row: 1; }
+  .dash-compact .dash-overview { grid-column: 2; grid-row: 1; }
+  .dash-compact .dash-quick { grid-column: 1; grid-row: 2; }
+  .dash-compact .dash-tasks { grid-column: 2; grid-row: 2; }
+
+  .dash-compact .dash-hero { padding: 8px 12px; }
+  .dash-compact .dash-hero-inner { gap: 8px; }
+  .dash-compact .dash-row { gap: 12px; }
+  .dash-compact .dash-bubble { padding: 10px 14px; border-radius: 20px; }
+  .dash-compact .dash-greeting { font-size: 1.3rem; line-height: 1.15; }
+  .dash-compact .dash-sub { margin-top: 2px; font-size: 0.8125rem; }
+  .dash-compact .dash-squiggle { display: none; }
+  .dash-compact .dash-status { margin-top: 6px; padding: 2px 10px; font-size: 10px; }
+  .dash-compact .dash-input { padding: 3px 8px 3px 10px; }
+  .dash-compact .dash-input > button { height: 2rem; width: 2rem; }
+  .dash-compact .dash-input > input { height: 2rem; }
+  .dash-compact .dash-actions { gap: 6px; }
+  .dash-compact .dash-actions .btn { padding: 4px 10px; font-size: 11px; }
+  .dash-compact .panel { padding: 8px 12px; }
+  .dash-compact .panel-title { font-size: 10px; letter-spacing: 0.12em; }
+  .dash-compact .dash-panel-head { margin-bottom: 6px; }
+  .dash-compact .dash-gauges { gap: 4px; }
+  .dash-compact .dash-gauge-ring { height: 2.5rem; width: 2.5rem; }
+  .dash-compact .dash-gauge-inner { height: 1.9rem; width: 1.9rem; font-size: 10px; }
+  .dash-compact .dash-gauge-label { font-size: 10px; }
+  .dash-compact .dash-conv-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .dash-compact .dash-conv-list > li { margin-top: 0; }
+  .dash-compact .dash-conv-list button { padding-top: 5px; padding-bottom: 5px; }
+  .dash-compact .dash-conv-icon { height: 1.5rem; width: 1.5rem; }
+  .dash-compact .dash-task-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .dash-compact .dash-task-list > li { margin-top: 0; padding-top: 5px; padding-bottom: 5px; }
+  .dash-compact .dash-mem-btn { margin-top: 6px; padding-top: 4px; padding-bottom: 4px; font-size: 12px; }
+  .dash-compact .dash-quick-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .dash-compact .dash-quick-btn { padding: 5px 2px; gap: 4px; }
+  .dash-compact .dash-quick-icon { height: 1.75rem; width: 1.75rem; }
+  .dash-compact .dash-quick-icon svg { height: 0.875rem; width: 0.875rem; }
+  .dash-compact .dash-quick-label { font-size: 10px; line-height: 1.15; }
+}
+
 /* Markdown output */
 .md { @apply text-sm leading-relaxed text-slate-200 space-y-2; }
 .md h1 { @apply text-lg font-bold text-white mt-3; }
